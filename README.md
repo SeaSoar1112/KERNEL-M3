@@ -118,7 +118,7 @@ We use [MET-Meme](https://github.com/liaolianfoka/MET-Meme-A-Multi-modal-Meme-Da
 
 > Bo Xu et al., *MET-Meme: A Multimodal Meme Dataset Rich in Metaphors*, SIGIR 2022.
 
-The original images and meme text are not redistributed in this repository. Please obtain them from the [authors' repository](https://github.com/liaolianfoka/MET-Meme-A-Multi-modal-Meme-Dataset-Rich-in-Metaphors) or the [dataset page](https://www.kaggle.com/datasets/liaolianfoka/met-meme), and check the applicable permissions before using or redistributing annotations, generated descriptions, or derived features.
+The raw MET-Meme dataset is not redistributed in this repository. Please obtain the images and meme text from the [authors' repository](https://github.com/liaolianfoka/MET-Meme-A-Multi-modal-Meme-Dataset-Rich-in-Metaphors) or the [dataset page](https://www.kaggle.com/datasets/liaolianfoka/met-meme), and check the applicable permissions before using or redistributing annotations, generated descriptions, or derived features. The architecture figure reproduces one illustrative example from the manuscript.
 
 The prompt templates used to obtain the cached responses are provided in the appendix of the manuscript. Baseline reimplementations and the MultiOFF transfer experiment are not included.
 
