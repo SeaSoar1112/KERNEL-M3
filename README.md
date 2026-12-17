@@ -1,117 +1,145 @@
-# KERNEL-M3
+# KERNEL-M³ 🚀
 
-KERNEL-M3 trains separate English and Chinese models on [MET-Meme](https://github.com/liaolianfoka/MET-Meme-A-Multi-modal-Meme-Dataset-Rich-in-Metaphors). Each model predicts metaphor occurrence, intent, offensiveness and sentiment from precomputed CLIP image vectors and multilingual BERT (mBERT) features.
+This is the official PyTorch implementation of **"Reliable Multimodal Meme Reasoning via Dual-Track Chain-of-Thought and Confidence-Aware Knowledge Integration"**.
 
-## Quick start
+KERNEL-M³ is a knowledge-enhanced reasoning network for multimodal meme understanding. It combines Dual-Track Chain-of-Thought (DT-CoT) analyses, explicit structured knowledge, confidence-aware knowledge fusion, and task-ordered multi-task learning for English and Chinese memes.
 
-Use Python 3.10 and run the commands from the repository root. A CPU works for a short check. CUDA is selected automatically when available.
+## 📜 Abstract
+
+Understanding multimodal memes requires linking literal image and text content to intended meaning, often through contextual knowledge. Existing approaches commonly rely on implicit multimodal fusion or address tasks separately, and typically treat auxiliary knowledge as uniformly relevant, even though its usefulness varies across memes. We propose the Knowledge-Enhanced Reasoning Network with Explicit Logic for Multimodal Meme Meaning (KERNEL-M³). Dual-Track Chain-of-Thought (DT-CoT) prompting generates complementary analyses for each meme. Global-CoT examines image and text separately before combining their interpretations, while Task-CoT supplies rationales and pseudo-labels for soft supervision and routing. A parser converts these narratives into structured knowledge. The Context-Aware Confidence Network (CAC-Net) then weights its contribution through prior-aware attention and posterior gating. A conditionally cascaded Mixture-of-Experts (MoE) implements the task order Metaphor → Intention → Offensiveness, with sentiment modeled in parallel. On MET-Meme, KERNEL-M³ achieves the highest accuracy among the evaluated methods across all eight language–task settings. Additional ablation studies and same-source controls support the contributions of the proposed components and downstream learning, while runtime measurements and a cross-dataset transfer experiment assess inference cost and performance beyond MET-Meme.
+
+## ✨ Highlights
+
+- Dual-Track Chain-of-Thought prompting separates global image–text analysis from task-specific reasoning.
+- A parser converts the generated analyses into explicit structured knowledge for inspection and reuse.
+- CAC-Net weights knowledge entries through prior-aware attention and posterior gating.
+- A conditionally cascaded MoE shares information in the order metaphor → intention → offensiveness, while modeling sentiment in parallel.
+- Separate English and Chinese models cover four meme-understanding tasks.
+- The repository releases the training and evaluation code, preprocessed features, and cached Gemini 2.0 Flash outputs.
+
+## 🌻 Network Architecture
+
+<img src="Figures/architecture.png" alt="KERNEL-M³ architecture">
+
+The architecture of KERNEL-M³. The MLLM generates both DT-CoT tracks. The four expert groups address metaphor recognition (MR), intention detection (ID), offensiveness detection (OD), and sentiment analysis (SA).
+
+## 🪄 Code Usage
+
+### Requirements
+
+Use Python 3.10 and run the commands from the repository root. A CPU works for a short check; CUDA is selected automatically when available.
 
 ```bash
 python -m pip install -r requirements.txt
 python main.py --help
 ```
 
-Training and evaluation use the prepared PKL shards under `data/en/` and `data/ch/`. The files under `data/gemini_pkl/` are cached Gemini 2.0 Flash outputs and are not needed for training or evaluation. A source-only copy needs the training shards for the selected languages. Only load data and checkpoints from a trusted source. The training program runs offline and needs no API key, raw images or encoder downloads.
+### To Train
 
-To check the full pipeline with a small model, run one epoch and load its checkpoint again.
+```bash
+python main.py --mode train --languages en ch --seed 1124
+```
+
+Use `--languages en` or `--languages ch` to train one language. The two models use the same hyperparameters and independent weights. Training uses the prepared PKL shards under `data/en/` and `data/ch/`; no raw images, encoder downloads, or API key are needed. Checkpoints, configuration files, and validation/test results are written under `checkpoints/<seed>/<language>/`.
+
+For the 200-epoch configuration used for the five-seed runs, run the following command once for each seed of interest (42, 1110, 1334, 3407 or 114514):
+
+```bash
+python main.py --mode train --languages en ch --epochs 200 --learning_rate 5e-5 --seed 42
+```
+
+### To Evaluate
+
+```bash
+python main.py --mode eval --languages en ch --checkpoint_path checkpoints/1124
+```
+
+`--mode eval` evaluates the validation and test splits; `--mode test` evaluates only the test split. Metrics are written to `results/<language>/` by default.
+
+### Quick CPU Check
 
 ```bash
 python main.py --languages en --device cpu --hidden_dim 32 --batch_size 64 --epochs 1 --checkpoint_dir checkpoints/smoke --no_matrix_output
 python main.py --mode test --languages en --device cpu --batch_size 64 --checkpoint_path checkpoints/smoke/1124 --no_matrix_output
 ```
 
-## Main experiment
+## 📦 Data and Cached Outputs
 
-```bash
-python main.py --mode train --languages en ch --seed 1124
-python main.py --mode eval --languages en ch --checkpoint_path checkpoints/1124
-```
+This repository includes the 23 preprocessed feature shards and the cached Gemini 2.0 Flash outputs, so the main training and evaluation pipeline runs offline.
 
-Use `--languages ch` or `--languages en` for one language. The two models use the same hyperparameters and independent weights. The defaults are 100 epochs, batch size 8, hidden dimension 1024, 15 memory slots, AdamW with weight decay 0.01 and a cosine OneCycleLR schedule with peak learning rate 4e-5 and warmup fraction 0.25.
-
-For the 200-epoch configuration, run the following command once for each seed of interest (42, 1110, 1334, 3407 or 114514).
-
-```bash
-python main.py --languages en ch --epochs 200 --learning_rate 5e-5 --seed 42
-```
-
-The trainer selects the checkpoint with the highest mean validation accuracy across the four tasks. It validates every five epochs and at the final epoch. Early stopping uses a patience of three validation checks and a minimum improvement of 0.0001. The trainer evaluates the selected checkpoint on the test set.
-
-- Training writes `config.json`, `best_model.pth`, `val_results.json` and `test_results.json` under `checkpoints/<seed>/<language>/`. Use another `--checkpoint_dir` to keep multiple runs with the same seed.
-- `--mode eval` evaluates validation and test splits. `--mode test` evaluates only the test split. Both use checkpoints produced by this code and write metrics to `results/<language>/` by default. Use `--results_dir` to separate evaluations.
-- Metrics include accuracy, support-weighted precision and support-weighted recall. For these single-label tasks, weighted recall equals accuracy. Confusion matrices use true classes as rows and predictions as columns. `--no_matrix_output` hides the matrices in the terminal and preserves them in JSON.
-
-## Training shards
+### Feature Shards
 
 | Language | Train | Validation | Test | PKL files |
 | --- | ---: | ---: | ---: | ---: |
 | English (`en`) | 2,396 | 798 | 800 | 9 |
 | Chinese (`ch`) | 3,627 | 1,209 | 1,209 | 14 |
 
-The original splits use distinct sample IDs. Some IDs refer to duplicate content. In the Chinese test split, 21 of 1,209 examples match a training example in both decoded image pixels and the mBERT embedding of the meme text. The splits are preserved for reproducibility.
+The loader reads `data/<language>/<split>_mbert_clip_NNN.pkl`, with splits `train`, `val`, and `test`. Each sequence starts at `000`, and each file holds up to 512 examples. Pass `--data_dir` to point to a different directory containing `en/` and `ch/`.
 
-The loader reads `data/<language>/<split>_mbert_clip_NNN.pkl`. The split is `train`, `val` or `test`. Each sequence starts at `000` and each file holds up to 512 examples. Keep the original split membership and order. Pass `--data_dir` to point to a different directory containing `en/` and `ch/`.
-
-Each file is a dictionary with numeric arrays and a small index containing `language`, `split`, `start`, `total` and `image_names`.
+<details>
+<summary><b>Feature shard keys</b></summary>
 
 | Key | Contents |
 | --- | --- |
 | `img_features` | 512-dimensional CLIP ViT-B/16 image embeddings |
 | `text_features` | 768-dimensional mBERT embeddings of meme text, with zeros for missing text |
 | `gemini_image_features`, `gemini_text_features`, `gemini_mix_features` | 768-dimensional mBERT embeddings of the three Gemini descriptions |
-| `memory_features`, `memory_offsets`, `memory_confidence` | Packed mBERT memory vectors, per-sample slice boundaries and stored confidence values. The network computes its own attention confidence. |
-| `task_cot_conclusions` | One array per task. Each row concatenates a pseudo-label vector with a 768-dimensional mBERT rationale embedding. |
+| `memory_features`, `memory_offsets`, `memory_confidence` | Packed mBERT memory vectors, per-sample slice boundaries, and stored confidence values |
+| `task_cot_conclusions` | One array per task; each row concatenates a pseudo-label vector with a 768-dimensional mBERT rationale embedding |
 | `human_hard_labels` | Four zero-based class indices in the order metaphor (2 classes), intention (5), offensive (4), sentiment (7) |
 
-The 23 training shards contain numeric inputs, labels and sample identifiers. They exclude raw images, meme text, generated text and memory triples. The original MET-Meme download alone does not include these model-specific features.
+The 23 shards contain numeric inputs, labels, and sample identifiers. They exclude raw images, meme text, generated text, and memory triples.
 
-## Cached Gemini 2.0 Flash outputs
+</details>
 
-The original knowledge-generation model, Gemini 2.0 Flash, is no longer available. This repository includes its cached Global-CoT descriptions (with their mBERT vectors) and the four Task-CoT responses so that the knowledge-generation stage can be inspected without calling the model. Task-CoT pseudo-labels and mBERT rationale embeddings used by the model are included in the training shards.
+### Cached Gemini 2.0 Flash Outputs
 
-### Global-CoT descriptions and mBERT vectors
+The original knowledge-generation model, Gemini 2.0 Flash, is no longer available. Its cached Global-CoT descriptions (with mBERT vectors) and the four Task-CoT responses are included under `data/gemini_pkl/`.
 
-`data/gemini_pkl/` contains six pickled lists with the Global-CoT descriptions. Each file covers one language and one Gemini input type.
+| Files | Contents |
+| --- | --- |
+| `gemini_{ch,en}_{image,text,mix}.pkl` | Global-CoT image, text, and joint descriptions with their 768-dimensional mBERT vectors |
+| `gemini_{ch,en}_task_cot_text.pkl` | Raw Task-CoT responses for metaphor, intention, offensiveness, and sentiment |
 
-| Gemini input | Chinese file | Records | English file | Records |
-| --- | --- | ---: | --- | ---: |
-| Image | `gemini_ch_image.pkl` | 6,045 | `gemini_en_image.pkl` | 3,994 |
-| Text | `gemini_ch_text.pkl` | 5,817 | `gemini_en_text.pkl` | 3,937 |
-| Image and text | `gemini_ch_mix.pkl` | 6,045 | `gemini_en_mix.pkl` | 3,994 |
+<details>
+<summary><b>Record formats</b></summary>
 
-Each record has `images_name`, `language`, `text_field`, `original_text` (the Gemini description) and `text_features` (its 768-dimensional mBERT vector). Match `images_name` to `image_names` in the training shards. The text-only files omit 228 Chinese and 57 English samples with no text. The loader uses the vectors already included in the training shards, with zeros in those missing positions.
+Each description record contains `images_name`, `language`, `text_field`, `original_text` (the Gemini description), and `text_features` (its mBERT vector). The text-only files omit 228 Chinese and 57 English samples with no text; the loader uses zeros for those positions.
 
-### Task-CoT responses
+Each Task-CoT record contains `images_name`, `language`, `task_metaphor`, `task_intention`, `task_offensive`, and `task_sentiment`. The `images_name` field matches `image_names` in the training shards.
 
-`gemini_ch_task_cot_text.pkl` and `gemini_en_task_cot_text.pkl` contain the raw Task-CoT response text as pickled lists, one record per meme.
+Task-CoT pseudo-labels and mBERT rationale embeddings are also stored in the training shards as `task_cot_conclusions`.
 
-| File | Records |
-| --- | ---: |
-| `gemini_ch_task_cot_text.pkl` | 6,045 |
-| `gemini_en_task_cot_text.pkl` | 3,994 |
+</details>
 
-Each record has `images_name`, `language`, `task_metaphor`, `task_intention`, `task_offensive` and `task_sentiment`. `images_name` matches `image_names` in the training shards. The meme text and raw images are not included; obtain the original dataset from MET-Meme.
+## 📚 Dataset
 
+We use [MET-Meme](https://github.com/liaolianfoka/MET-Meme-A-Multi-modal-Meme-Dataset-Rich-in-Metaphors):
 
-## Implementation
+> Bo Xu et al., *MET-Meme: A Multimodal Meme Dataset Rich in Metaphors*, SIGIR 2022.
 
-- [main.py](main.py) handles training and evaluation options.
-- [data_loader.py](data_loader.py) loads each split, pads memory vectors and extracts the Task-CoT pseudo-labels.
-- [model.py](model.py) implements multimodal fusion, confidence-aware memory attention, expert routing and the four task heads.
-- [train.py](train.py) handles optimization, validation, checkpoint selection and evaluation.
+The original images and meme text are not redistributed in this repository. Please obtain them from the [authors' repository](https://github.com/liaolianfoka/MET-Meme-A-Multi-modal-Meme-Dataset-Rich-in-Metaphors) or the [dataset page](https://www.kaggle.com/datasets/liaolianfoka/met-meme), and check the applicable permissions before using or redistributing annotations, generated descriptions, or derived features.
 
-The model retains the original training behavior of the memory alignment projection. It is initialized on the first loss computation and kept fixed. Evaluation reports the metrics directly from the predictions.
+The prompt templates used to obtain the cached responses are provided in the appendix of the manuscript. Baseline reimplementations and the MultiOFF transfer experiment are not included.
 
-Tested on CPU with Python 3.10.20, PyTorch 2.5.1, NumPy 2.2.6, scikit-learn 1.7.2 and tqdm 4.67.3.
+## 🧷 Citation
 
-## Scope
+If this work is helpful to you, please cite the associated manuscript:
 
-This repository trains and evaluates KERNEL-M3 from precomputed features. The prompt templates used to obtain the cached responses are given in the appendix of the associated manuscript. Raw MET-Meme images and meme text are not redistributed; they remain available from the original dataset. Baseline reimplementations and the MultiOFF transfer experiment are not included.
+```bibtex
+@article{kernelm3,
+  title   = {Reliable Multimodal Meme Reasoning via Dual-Track Chain-of-Thought and Confidence-Aware Knowledge Integration},
+  author  = {Han, Hu and Yuan, Haixiang and Xu, Xuefeng and Li, Dong and Zheng, Yunqi},
+  journal = {Neurocomputing},
+  note    = {Under review},
+  url     = {https://github.com/SeaSoar1112/KERNEL-M3}
+}
+```
 
-## License
+## 😊 Contact
 
-The code is released under the [MIT License](LICENSE). The cached Gemini outputs are provided for research reproducibility. MET-Meme and its annotations remain subject to the terms of the original dataset; this repository does not redistribute the original images or meme text. Check the dataset's terms before using or redistributing derived features.
+If you have any questions, please contact Haixiang Yuan at zhangtai_1112@126.com.
 
-## Dataset credit
+## 📄 License
 
-Bo Xu et al., [*MET-Meme: A Multimodal Meme Dataset Rich in Metaphors*](https://sigir.org/sigir2022/program/proceedings/), SIGIR 2022. See the [authors' repository](https://github.com/liaolianfoka/MET-Meme-A-Multi-modal-Meme-Dataset-Rich-in-Metaphors) and [dataset page](https://www.kaggle.com/datasets/liaolianfoka/met-meme). Check the applicable permissions before redistributing annotations, generated descriptions or derived features.
+The code is released under the [MIT License](LICENSE). MET-Meme and its annotations remain subject to the terms of the original dataset.
