@@ -1,0 +1,55 @@
+# Local environments, IDEs and credentials
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.env.*
+*.pem
+*.key
+.idea/
+.vscode/
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+
+# Training runs and model weights
+checkpoints*/
+logs*/
+results/
+runs/
+*.log
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.bin
+*.csv
+*.zip
+
+# Prepared training shards
+*.pkl
+/data/*
+!/data/en/
+!/data/ch/
+/data/en/*
+/data/ch/*
+!/data/en/train_mbert_clip_[0-9][0-9][0-9].pkl
+!/data/en/val_mbert_clip_[0-9][0-9][0-9].pkl
+!/data/en/test_mbert_clip_[0-9][0-9][0-9].pkl
+!/data/ch/train_mbert_clip_[0-9][0-9][0-9].pkl
+!/data/ch/val_mbert_clip_[0-9][0-9][0-9].pkl
+!/data/ch/test_mbert_clip_[0-9][0-9][0-9].pkl
+
+# Cached Gemini 2.0 Flash Global-CoT descriptions and their mBERT vectors
+!/data/gemini_pkl/
+/data/gemini_pkl/*
+!/data/gemini_pkl/gemini_ch_image.pkl
+!/data/gemini_pkl/gemini_ch_text.pkl
+!/data/gemini_pkl/gemini_ch_mix.pkl
+!/data/gemini_pkl/gemini_en_image.pkl
+!/data/gemini_pkl/gemini_en_text.pkl
+!/data/gemini_pkl/gemini_en_mix.pkl
+!/data/gemini_pkl/gemini_ch_task_cot_text.pkl
+!/data/gemini_pkl/gemini_en_task_cot_text.pkl
