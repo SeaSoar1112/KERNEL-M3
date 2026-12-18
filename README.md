@@ -101,7 +101,7 @@ python main.py --mode test --languages en --device cpu --checkpoint_path checkpo
 Run the following command to train KERNEL-M³ on both English and Chinese memes.
 
 ```bash
-python main.py --mode train --languages en ch --epochs 200 --learning_rate 5e-5 --seed 42
+python main.py --mode train --languages en ch
 ```
 
 ### Evaluate
@@ -109,7 +109,7 @@ python main.py --mode train --languages en ch --epochs 200 --learning_rate 5e-5 
 Evaluate the trained models using the saved checkpoints.
 
 ```bash
-python main.py --mode eval --languages en ch --checkpoint_path checkpoints/42
+python main.py --mode eval --languages en ch
 ```
 
 <a name="citation"></a>
