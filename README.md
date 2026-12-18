@@ -30,7 +30,7 @@ A meme can make us laugh even when its author feels sad. The wordplay may explai
 [![KERNEL-M³ pipeline from image and caption through dual-track reasoning, memory attention and four groups of task experts](Figures/architecture.png)](Figures/architecture.png)
 
 *The four expert groups handle metaphor recognition (MR), intention detection (ID), offensiveness detection (OD) and sentiment analysis (SA).*
-A
+
 ### ✨ Highlights
 
 - **Dual-Track Chain-of-Thought (DT-CoT)** gives the model two views of a meme. Global-CoT explains how the image and caption work together. Task-CoT proposes a label and a rationale for each task.
