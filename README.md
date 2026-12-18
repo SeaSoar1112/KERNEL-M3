@@ -1,130 +1,138 @@
-# KERNEL-M³ 🚀
+<h1 align="center">KERNEL-M³</h1>
 
-This is the official PyTorch implementation of **"Reliable Multimodal Meme Reasoning via Dual-Track Chain-of-Thought and Confidence-Aware Knowledge Integration"**.
+<p align="center">
+  <strong>Reliable Multimodal Meme Reasoning via Dual-Track Chain-of-Thought<br>
+  and Confidence-Aware Knowledge Integration</strong>
+</p>
 
-KERNEL-M³ is a knowledge-enhanced reasoning network for multimodal meme understanding. It combines Dual-Track Chain-of-Thought (DT-CoT) analyses, explicit structured knowledge, confidence-aware knowledge fusion, and task-ordered multi-task learning for English and Chinese memes.
+<p align="center">
+  Official PyTorch implementation &nbsp;·&nbsp; Under review at <em>Neurocomputing</em>
+</p>
+
+<p align="center">
+  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
+  <a href="#example">Worked example</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick start</a> &nbsp;·&nbsp;
+  <a href="#experiments">Experiments</a> &nbsp;·&nbsp;
+  <a href="#citation">Citation</a>
+</p>
 
 ## 📜 Abstract
 
-Understanding multimodal memes requires linking literal image and text content to intended meaning, often through contextual knowledge. Existing approaches commonly rely on implicit multimodal fusion or address tasks separately, and typically treat auxiliary knowledge as uniformly relevant, even though its usefulness varies across memes. We propose the Knowledge-Enhanced Reasoning Network with Explicit Logic for Multimodal Meme Meaning (KERNEL-M³). Dual-Track Chain-of-Thought (DT-CoT) prompting generates complementary analyses for each meme. Global-CoT examines image and text separately before combining their interpretations, while Task-CoT supplies rationales and pseudo-labels for soft supervision and routing. A parser converts these narratives into structured knowledge. The Context-Aware Confidence Network (CAC-Net) then weights its contribution through prior-aware attention and posterior gating. A conditionally cascaded Mixture-of-Experts (MoE) implements the task order Metaphor → Intention → Offensiveness, with sentiment modeled in parallel. On MET-Meme, KERNEL-M³ achieves the highest accuracy among the evaluated methods across all eight language–task settings. Additional ablation studies and same-source controls support the contributions of the proposed components and downstream learning, while runtime measurements and a cross-dataset transfer experiment assess inference cost and performance beyond MET-Meme.
+A meme can make us laugh even when its author feels sad. The wordplay may explain the joke, while a character’s tears reveal the emotion. How can a model decide which clues to trust when the same meme invites several interpretations?
 
-## ✨ Highlights
+**KERNEL-M³** (Knowledge-Enhanced Reasoning Network with Explicit Logic for Multimodal Meme Meaning) combines an interpretation of the whole meme with task-specific explanations. It learns how much weight to give each piece of knowledge when predicting **metaphor, intention, offensiveness and sentiment**. In our [MET-Meme](https://github.com/liaolianfoka/MET-Meme-A-Multi-modal-Meme-Dataset-Rich-in-Metaphors) experiments, KERNEL-M³ ranked first in accuracy on all four tasks in both English and Chinese.
 
-- Dual-Track Chain-of-Thought prompting separates global image–text analysis from task-specific reasoning.
-- A parser converts the generated analyses into explicit structured knowledge for inspection and reuse.
-- CAC-Net weights knowledge entries through prior-aware attention and posterior gating.
-- A conditionally cascaded MoE shares information in the order metaphor → intention → offensiveness, while modeling sentiment in parallel.
-- Separate English and Chinese models cover four meme-understanding tasks.
-- The repository releases the training and evaluation code, preprocessed features, and cached Gemini 2.0 Flash outputs.
+<a name="architecture"></a>
 
-## 🌻 Network Architecture
+## 🌻 Network architecture
 
-<img src="Figures/architecture.png" alt="KERNEL-M³ architecture">
+[![KERNEL-M³ pipeline from image and caption through dual-track reasoning, memory attention and four groups of task experts](Figures/architecture.png)](Figures/architecture.png)
 
-The architecture of KERNEL-M³. The MLLM generates both DT-CoT tracks. The four expert groups address metaphor recognition (MR), intention detection (ID), offensiveness detection (OD), and sentiment analysis (SA).
+*The four expert groups handle metaphor recognition (MR), intention detection (ID), offensiveness detection (OD) and sentiment analysis (SA).*
+A
+### ✨ Highlights
 
-## 🪄 Code Usage
+- **Dual-Track Chain-of-Thought (DT-CoT)** gives the model two views of a meme. Global-CoT explains how the image and caption work together. Task-CoT proposes a label and a rationale for each task.
+- **Confidence-aware fusion** starts with a set of relations extracted from the explanations. The Context-Aware Confidence Network (CAC-Net) scores each relation against the meme to guide attention.
+- **The mixture of experts** combines four experts per task using weights derived from Task-CoT and the meme representation. Masked attention passes information from metaphor to intention and from both to offensiveness. Sentiment follows a parallel path.
 
-### Requirements
+<a name="example"></a>
 
-Use Python 3.10 and run the commands from the repository root. A CPU works for a short check; CUDA is selected automatically when available.
+## 🍉 A worked example
+A
+The meme in the architecture figure turns *melancholy* into *MELONcholy*. **Global-CoT** connects the visual joke to the feeling behind it.
+
+```mermaid
+flowchart TB
+    image("🍉 Image<br/>A crying watermelon plays guitar"):::visual
+    caption("💬 Caption<br/>I’m just feeling a bit MELONcholy"):::verbal
+    meaning("Global-CoT<br/>The speaker uses a pun to express sadness"):::joint
+    image --> meaning
+    caption --> meaning
+    classDef visual fill:#e7f7ed,stroke:#479775,color:#144937
+    classDef verbal fill:#e6f0ff,stroke:#5485ce,color:#163c72
+    classDef joint fill:#fff1d8,stroke:#d49c3b,color:#683c0c
+```
+
+**Task-CoT** proposes a label and gives the evidence for it. The table summarizes the four suggestions from the manuscript. KERNEL-M³ uses them to guide its own predictions.
+
+| Task | Suggested label | Evidence |
+| --- | --- | --- |
+| Metaphor | **Present** | The watermelon stands in for a person. |
+| Intention | **Expressive** | The speaker shares a personal feeling. |
+| Offensiveness | **Non-offensive** | The joke targets no one. |
+| Sentiment | **Sorrow** | The tears reinforce the meaning of *melancholy*. |
+
+<a name="quick-start"></a>
+
+## 🚀 Quick start
+
+**Training and evaluation run offline after setup.** The repository includes CLIP image features, multilingual BERT (mBERT) text features and both reasoning tracks generated by Gemini 2.0 Flash. You can run the model without downloading the encoders or supplying an API key.
+
+Start in a fresh Python 3.10 environment.
 
 ```bash
+git clone https://github.com/SeaSoar1112/KERNEL-M3.git
+cd KERNEL-M3
 python -m pip install -r requirements.txt
-python main.py --help
 ```
 
-### To Train
+### Run one epoch on CPU
+
+This short run uses a smaller model and seed `0` to keep its files separate from the main experiments.
 
 ```bash
-python main.py --mode train --languages en ch --seed 1124
+python main.py --device cpu --languages en --epochs 1 --hidden_dim 32 --batch_size 64 --seed 0
 ```
 
-Use `--languages en` or `--languages ch` to train one language. The two models use the same hyperparameters and independent weights. Training uses the prepared PKL shards under `data/en/` and `data/ch/`; no raw images, encoder downloads, or API key are needed. Checkpoints, configuration files, and validation/test results are written under `checkpoints/<seed>/<language>/`.
+The trainer selects a checkpoint and evaluates it on the test split. Open `checkpoints/0/en/test_results.json` to see the four task scores and confusion matrices. You can repeat the test with the saved weights.
 
-For the 200-epoch configuration used for the five-seed runs, run the following command once for each seed of interest (42, 1110, 1334, 3407 or 114514):
+```bash
+python main.py --mode test --languages en --device cpu --checkpoint_path checkpoints/0
+```
+
+<a name="experiments"></a>
+
+## 🧪 MET-Meme experiments
+
+### Train
+
+The paper uses a peak learning rate of `5e-5` and up to 200 epochs. To run all five seeds, repeat the command with `--seed` set to `42`, `1110`, `1334`, `3407` and `114514`.
 
 ```bash
 python main.py --mode train --languages en ch --epochs 200 --learning_rate 5e-5 --seed 42
 ```
 
-### To Evaluate
+Use `--languages en` or `--languages ch` for a single language. The two models have independent weights. CUDA is selected automatically when available.
+
+### Evaluate
+
+After training seed `42`, evaluate both languages on the validation and test splits.
 
 ```bash
-python main.py --mode eval --languages en ch --checkpoint_path checkpoints/1124
+python main.py --mode eval --languages en ch --checkpoint_path checkpoints/42 --results_dir results/42
 ```
 
-`--mode eval` evaluates the validation and test splits; `--mode test` evaluates only the test split. Metrics are written to `results/<language>/` by default.
-
-### Quick CPU Check
-
-```bash
-python main.py --languages en --device cpu --hidden_dim 32 --batch_size 64 --epochs 1 --checkpoint_dir checkpoints/smoke --no_matrix_output
-python main.py --mode test --languages en --device cpu --batch_size 64 --checkpoint_path checkpoints/smoke/1124 --no_matrix_output
-```
-
-## 📦 Data and Cached Outputs
-
-This repository includes the 23 preprocessed feature shards and the cached Gemini 2.0 Flash outputs, so the main training and evaluation pipeline runs offline.
-
-### Feature Shards
-
-| Language | Train | Validation | Test | PKL files |
-| --- | ---: | ---: | ---: | ---: |
-| English (`en`) | 2,396 | 798 | 800 | 9 |
-| Chinese (`ch`) | 3,627 | 1,209 | 1,209 | 14 |
-
-The loader reads `data/<language>/<split>_mbert_clip_NNN.pkl`, with splits `train`, `val`, and `test`. Each sequence starts at `000`, and each file holds up to 512 examples. Pass `--data_dir` to point to a different directory containing `en/` and `ch/`.
+Use `--mode test` for the test split alone. For other seeds, change both paths to keep each run’s results separate.
 
 <details>
-<summary><b>Feature shard keys</b></summary>
+<summary><b>Training settings, checkpoint selection and metrics</b></summary>
 
-| Key | Contents |
-| --- | --- |
-| `img_features` | 512-dimensional CLIP ViT-B/16 image embeddings |
-| `text_features` | 768-dimensional mBERT embeddings of meme text, with zeros for missing text |
-| `gemini_image_features`, `gemini_text_features`, `gemini_mix_features` | 768-dimensional mBERT embeddings of the three Gemini descriptions |
-| `memory_features`, `memory_offsets`, `memory_confidence` | Packed mBERT memory vectors, per-sample slice boundaries, and stored confidence values |
-| `task_cot_conclusions` | One array per task; each row concatenates a pseudo-label vector with a 768-dimensional mBERT rationale embedding |
-| `human_hard_labels` | Four zero-based class indices in the order metaphor (2 classes), intention (5), offensive (4), sentiment (7) |
+- By default, `python main.py` trains both languages with seed `1124` for up to 100 epochs at a peak learning rate of `4e-5`. The main experiment command above overrides these three settings.
+- Both configurations use AdamW, a cosine OneCycleLR schedule, batch size 8, hidden dimension 1,024 and 15 memory slots.
+- The trainer checks mean accuracy across the four validation tasks every five epochs and at the final epoch. It stops after three checks without an improvement greater than `0.0001` and tests the checkpoint with the highest mean validation accuracy.
+- Each `checkpoints/<seed>/<language>/` directory contains `config.json`, `best_model.pth`, `val_results.json` and `test_results.json`. Evaluation writes JSON files under `<results_dir>/<language>/`.
 
-The 23 shards contain numeric inputs, labels, and sample identifiers. They exclude raw images, meme text, generated text, and memory triples.
+The JSON files report accuracy, weighted precision and **weighted recall**. For these single-label tasks, weighted recall equals accuracy. The manuscript reports **macro recall** for KERNEL-M³. To recover it, divide each diagonal entry of the confusion matrix by its row sum and average the per-class recalls. Rows represent true classes and columns represent predicted classes.
 
 </details>
 
-### Cached Gemini 2.0 Flash Outputs
+<a name="citation"></a>
 
-The original knowledge-generation model, Gemini 2.0 Flash, is no longer available. Its cached Global-CoT descriptions (with mBERT vectors) and the four Task-CoT responses are included under `data/gemini_pkl/`.
+## 📚 Citation
 
-| Files | Contents |
-| --- | --- |
-| `gemini_{ch,en}_{image,text,mix}.pkl` | Global-CoT image, text, and joint descriptions with their 768-dimensional mBERT vectors |
-| `gemini_{ch,en}_task_cot_text.pkl` | Raw Task-CoT responses for metaphor, intention, offensiveness, and sentiment |
-
-<details>
-<summary><b>Record formats</b></summary>
-
-Each description record contains `images_name`, `language`, `text_field`, `original_text` (the Gemini description), and `text_features` (its mBERT vector). The text-only files omit 228 Chinese and 57 English samples with no text; the loader uses zeros for those positions.
-
-Each Task-CoT record contains `images_name`, `language`, `task_metaphor`, `task_intention`, `task_offensive`, and `task_sentiment`. The `images_name` field matches `image_names` in the training shards.
-
-Task-CoT pseudo-labels and mBERT rationale embeddings are also stored in the training shards as `task_cot_conclusions`.
-
-</details>
-
-## 📚 Dataset
-
-We use [MET-Meme](https://github.com/liaolianfoka/MET-Meme-A-Multi-modal-Meme-Dataset-Rich-in-Metaphors):
-
-> Bo Xu et al., *MET-Meme: A Multimodal Meme Dataset Rich in Metaphors*, SIGIR 2022.
-
-The raw MET-Meme dataset is not redistributed in this repository. Please obtain the images and meme text from the [authors' repository](https://github.com/liaolianfoka/MET-Meme-A-Multi-modal-Meme-Dataset-Rich-in-Metaphors) or the [dataset page](https://www.kaggle.com/datasets/liaolianfoka/met-meme), and check the applicable permissions before using or redistributing annotations, generated descriptions, or derived features. The architecture figure reproduces one illustrative example from the manuscript.
-
-The prompt templates used to obtain the cached responses are provided in the appendix of the manuscript. Baseline reimplementations and the MultiOFF transfer experiment are not included.
-
-## 🧷 Citation
-
-If this work is helpful to you, please cite the associated manuscript:
+Please cite the manuscript if you use KERNEL-M³ in your research.
 
 ```bibtex
 @article{kernelm3,
@@ -136,10 +144,12 @@ If this work is helpful to you, please cite the associated manuscript:
 }
 ```
 
-## 😊 Contact
+If you use MET-Meme, please also cite Bo Xu et al., [*MET-Meme: A Multimodal Meme Dataset Rich in Metaphors*](https://github.com/liaolianfoka/MET-Meme-A-Multi-modal-Meme-Dataset-Rich-in-Metaphors), SIGIR 2022.
 
-If you have any questions, please contact Haixiang Yuan at zhangtai_1112@126.com.
+## 📄 License and contact
 
-## 📄 License
+The code is released under the [MIT License](LICENSE).
 
-The code is released under the [MIT License](LICENSE). MET-Meme and its annotations remain subject to the terms of the original dataset.
+MET-Meme and its annotations remain subject to the original dataset terms. The architecture figure includes one illustration from the manuscript. This repository does not redistribute the raw MET-Meme dataset. Obtain the images and captions from the [dataset authors](https://github.com/liaolianfoka/MET-Meme-A-Multi-modal-Meme-Dataset-Rich-in-Metaphors) or [Kaggle](https://www.kaggle.com/datasets/liaolianfoka/met-meme). Check the applicable permissions before using or redistributing annotations, generated descriptions or derived features.
+
+For questions about the code, [open an issue](https://github.com/SeaSoar1112/KERNEL-M3/issues) or contact [Haixiang Yuan](mailto:zhangtai_1112@126.com).
