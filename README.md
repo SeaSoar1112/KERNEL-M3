@@ -98,35 +98,19 @@ python main.py --mode test --languages en --device cpu --checkpoint_path checkpo
 
 ### Train
 
-The paper uses a peak learning rate of `5e-5` and up to 200 epochs. To run all five seeds, repeat the command with `--seed` set to `42`, `1110`, `1334`, `3407` and `114514`.
+Run the following command to train KERNEL-M³ on both English and Chinese memes.
 
 ```bash
 python main.py --mode train --languages en ch --epochs 200 --learning_rate 5e-5 --seed 42
 ```
 
-Use `--languages en` or `--languages ch` for a single language. The two models have independent weights. CUDA is selected automatically when available.
-
 ### Evaluate
 
-After training seed `42`, evaluate both languages on the validation and test splits.
+Evaluate the trained models using the saved checkpoints.
 
 ```bash
-python main.py --mode eval --languages en ch --checkpoint_path checkpoints/42 --results_dir results/42
+python main.py --mode eval --languages en ch --checkpoint_path checkpoints/42
 ```
-
-Use `--mode test` for the test split alone. For other seeds, change both paths to keep each run’s results separate.
-
-<details>
-<summary><b>Training settings, checkpoint selection and metrics</b></summary>
-
-- By default, `python main.py` trains both languages with seed `1124` for up to 100 epochs at a peak learning rate of `4e-5`. The main experiment command above overrides these three settings.
-- Both configurations use AdamW, a cosine OneCycleLR schedule, batch size 8, hidden dimension 1,024 and 15 memory slots.
-- The trainer checks mean accuracy across the four validation tasks every five epochs and at the final epoch. It stops after three checks without an improvement greater than `0.0001` and tests the checkpoint with the highest mean validation accuracy.
-- Each `checkpoints/<seed>/<language>/` directory contains `config.json`, `best_model.pth`, `val_results.json` and `test_results.json`. Evaluation writes JSON files under `<results_dir>/<language>/`.
-
-The JSON files report accuracy, weighted precision and **weighted recall**. For these single-label tasks, weighted recall equals accuracy. The manuscript reports **macro recall** for KERNEL-M³. To recover it, divide each diagonal entry of the confusion matrix by its row sum and average the per-class recalls. Rows represent true classes and columns represent predicted classes.
-
-</details>
 
 <a name="citation"></a>
 
